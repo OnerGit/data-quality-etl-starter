@@ -1,0 +1,95 @@
+{
+  "dataset_name": "online_retail",
+  "expected_columns": [
+    "invoice_no",
+    "stock_code",
+    "description",
+    "quantity",
+    "invoice_date",
+    "unit_price",
+    "customer_id",
+    "country",
+    "revenue",
+    "is_cancellation",
+    "source_dataset"
+  ],
+  "column_rules": [
+    {
+      "name": "invoice_no",
+      "dtype": "string",
+      "required": true,
+      "allow_missing": false,
+      "description": "Invoice number from the retail transaction dataset. Values starting with C indicate cancellations."
+    },
+    {
+      "name": "stock_code",
+      "dtype": "string",
+      "required": true,
+      "allow_missing": false,
+      "description": "Product or stock code from the source dataset."
+    },
+    {
+      "name": "description",
+      "dtype": "string",
+      "required": true,
+      "allow_missing": true,
+      "description": "Product description. Missing values are reported but not blocked."
+    },
+    {
+      "name": "quantity",
+      "dtype": "number",
+      "required": true,
+      "allow_missing": false,
+      "description": "Line quantity. Negative or zero values are counted in the benchmark report."
+    },
+    {
+      "name": "invoice_date",
+      "dtype": "date",
+      "required": true,
+      "allow_missing": false,
+      "description": "Invoice timestamp parsed from the source dataset."
+    },
+    {
+      "name": "unit_price",
+      "dtype": "number",
+      "required": true,
+      "allow_missing": false,
+      "description": "Unit price in the source dataset currency. Non-positive values are counted in the benchmark report."
+    },
+    {
+      "name": "customer_id",
+      "dtype": "string",
+      "required": true,
+      "allow_missing": true,
+      "description": "Customer identifier. Missing values are allowed and summarized as a data quality signal."
+    },
+    {
+      "name": "country",
+      "dtype": "string",
+      "required": true,
+      "allow_missing": false,
+      "description": "Customer country from the source dataset."
+    },
+    {
+      "name": "revenue",
+      "dtype": "number",
+      "required": true,
+      "allow_missing": true,
+      "description": "Derived line revenue, calculated as quantity multiplied by unit_price."
+    },
+    {
+      "name": "is_cancellation",
+      "dtype": "string",
+      "required": true,
+      "allow_missing": false,
+      "description": "Derived cancellation flag based on invoice number prefix or negative quantity."
+    },
+    {
+      "name": "source_dataset",
+      "dtype": "string",
+      "required": true,
+      "allow_missing": false,
+      "description": "Source dataset identifier for lineage and handoff documentation."
+    }
+  ]
+}
