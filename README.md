@@ -21,7 +21,8 @@ Typical issues include:
 - larger generated test data needed before a workflow can be trusted;
 - cleaned files that need to become analytics-ready CSV or Parquet outputs;
 - cleaned summary outputs that need to feed lightweight reporting or dashboard preparation;
-- cleaned datasets that need to be documented for later BI, ML, or AI workflows.
+- cleaned datasets that need to be documented for later BI, ML, or AI workflows;
+- public retail-style datasets that need local validation and benchmark evidence without committing large raw files.
 
 ## What this project does
 
@@ -45,6 +46,8 @@ This starter workflow can:
 - optionally explore reporting tables through a local Metabase demo;
 - optionally prepare AI-ready data assets without calling an LLM;
 - optionally generate a data dictionary, schema profile, validation summary, feature-ready CSV, and embedding-ready text field extract;
+- optionally prepare a public retail dataset locally for benchmark evidence;
+- optionally generate real dataset benchmark reports and summary outputs without committing raw data;
 - run through a CLI, pytest tests, and Docker.
 
 ## Example workflow
@@ -53,17 +56,17 @@ Default local workflow:
 
 ```text
 messy CSV / Excel / JSON / mock API
-    ↓
+        ↓
 read and flatten
-    ↓
+        ↓
 normalize columns
-    ↓
+        ↓
 validate expected schema rules
-    ↓
+        ↓
 clean duplicate rows and text values
-    ↓
+        ↓
 export cleaned CSV + SQLite / optional PostgreSQL
-    ↓
+        ↓
 generate data quality report
 ```
 
@@ -71,13 +74,13 @@ Optional FastAPI validation path:
 
 ```text
 CSV / Excel / JSON file upload
-    ↓
+        ↓
 FastAPI /validate endpoint
-    ↓
+        ↓
 reuse the shared workflow service
-    ↓
+        ↓
 return quality report JSON
-    ↓
+        ↓
 optional local report file output
 ```
 
@@ -85,15 +88,15 @@ Optional analytics-ready path:
 
 ```text
 generated messy order data
-    ↓
+        ↓
 existing validation and cleaning logic
-    ↓
+        ↓
 cleaned CSV
-    ↓
+        ↓
 cleaned Parquet
-    ↓
+        ↓
 DuckDB query demo
-    ↓
+        ↓
 summary CSV tables + benchmark report
 ```
 
@@ -101,15 +104,15 @@ Optional BI-ready path:
 
 ```text
 generated messy order data
-    ↓
+        ↓
 existing validation and cleaning logic
-    ↓
+        ↓
 analytics-ready order rows
-    ↓
+        ↓
 PostgreSQL reporting tables
-    ↓
+        ↓
 lightweight SQL views
-    ↓
+        ↓
 optional Metabase local dashboard demo
 ```
 
@@ -117,22 +120,40 @@ Optional AI-ready data preparation path:
 
 ```text
 generated messy order data
-    ↓
+        ↓
 existing validation and cleaning logic
-    ↓
+        ↓
 cleaned orders dataset
-    ↓
+        ↓
 schema profile JSON
-    ↓
+        ↓
 data dictionary JSON
-    ↓
+        ↓
 validation summary JSON
-    ↓
+        ↓
 feature-ready CSV
-    ↓
+        ↓
 embedding-ready text field extract
-    ↓
+        ↓
 AI-ready manifest + summary report
+```
+
+Optional real dataset benchmark path:
+
+```text
+manually downloaded public retail dataset
+        ↓
+prepare_real_dataset_demo.py
+        ↓
+normalized retail transaction CSV
+        ↓
+existing CLI validation and cleaning workflow
+        ↓
+quality reports + SQLite export
+        ↓
+run_real_dataset_benchmark.py
+        ↓
+benchmark report + summary CSV outputs
 ```
 
 ## Tech stack
@@ -164,14 +185,19 @@ data-quality-etl-starter/
 │   ├── api.md
 │   ├── analytics.md
 │   ├── bi.md
+│   ├── data_sources.md
+│   ├── limitations.md
 │   ├── metabase.md
-│   └── postgres.md
+│   ├── postgres.md
+│   └── real_dataset_benchmark.md
 ├── screenshots/
 ├── scripts/
 │   ├── generate_sample_data.py
+│   ├── prepare_real_dataset_demo.py
 │   ├── run_ai_ready_demo.py
 │   ├── run_analytics_demo.py
-│   └── run_bi_demo.py
+│   ├── run_bi_demo.py
+│   └── run_real_dataset_benchmark.py
 ├── src/dq_etl_starter/
 │   ├── ai_ready.py
 │   ├── api.py
@@ -182,7 +208,8 @@ data-quality-etl-starter/
 │   ├── db.py
 │   ├── exporters.py
 │   ├── readers.py
-│   ├── reports.py
+│   ├── real_dataset.py
+│   ├── report.py
 │   ├── services.py
 │   └── validate.py
 ├── tests/
@@ -396,7 +423,7 @@ The API is a thin wrapper around the shared workflow service. The CLI workflow r
 Docker API run:
 
 ```bash
-docker run --rm -p 8000:8000 data-quality-etl-starter:0.6.0 \
+docker run --rm -p 8000:8000 data-quality-etl-starter:0.7.0 \
   uvicorn dq_etl_starter.api:app --host 0.0.0.0 --port 8000
 ```
 
@@ -470,9 +497,9 @@ Example DuckDB query:
 
 ```sql
 SELECT
-    country,
-    ROUND(SUM(revenue), 2) AS total_revenue,
-    COUNT(*) AS order_count
+  country,
+  ROUND(SUM(revenue), 2) AS total_revenue,
+  COUNT(*) AS order_count
 FROM read_parquet('data/output/analytics/cleaned_orders.parquet')
 GROUP BY country
 ORDER BY total_revenue DESC
@@ -483,9 +510,7 @@ See [docs/analytics.md](docs/analytics.md) for full analytics-ready export instr
 
 ## Optional BI-ready demo
 
-v0.5.0 adds an optional BI-ready reporting demo.
-
-It loads cleaned and analytics-ready order outputs into a local PostgreSQL reporting database, creates lightweight reporting tables and SQL views, and provides instructions for exploring the data in Metabase.
+v0.5.0 adds an optional BI-ready reporting demo. It loads cleaned and analytics-ready order outputs into a local PostgreSQL reporting database, creates lightweight reporting tables and SQL views, and provides instructions for exploring the data in Metabase.
 
 This is not a production BI platform, data warehouse, Metabase production deployment, custom dashboard frontend, cloud deployment, or embedded analytics setup. It is a small local demo that shows how cleaned data can support lightweight reporting and dashboard preparation.
 
@@ -577,9 +602,7 @@ See [docs/bi.md](docs/bi.md) and [docs/metabase.md](docs/metabase.md) for full B
 
 ## Optional AI-ready data preparation
 
-v0.6.0 adds an optional AI-ready data preparation demo.
-
-It does not call an LLM, generate embeddings, train a model, or build a RAG chatbot. Instead, it prepares clean, validated, documented, machine-readable data assets that can be handed off to later BI, ML, or AI workflows.
+v0.6.0 adds an optional AI-ready data preparation demo. It does not call an LLM, generate embeddings, train a model, or build a RAG chatbot. Instead, it prepares clean, validated, documented, machine-readable data assets that can be handed off to later BI, ML, or AI workflows.
 
 Generate 100,000 rows:
 
@@ -597,7 +620,7 @@ python scripts/run_ai_ready_demo.py \
   --input data/generated/orders_100k.csv \
   --schema data/expected/generated_order_schema.json \
   --output-dir data/output/ai_ready \
-  --dataset-name synthetic_orders
+  --dataset-name cleaned_orders
 ```
 
 Windows PowerShell:
@@ -607,7 +630,7 @@ python scripts/run_ai_ready_demo.py `
   --input data/generated/orders_100k.csv `
   --schema data/expected/generated_order_schema.json `
   --output-dir data/output/ai_ready `
-  --dataset-name synthetic_orders
+  --dataset-name cleaned_orders
 ```
 
 Expected outputs:
@@ -634,16 +657,103 @@ The manifest explicitly records:
 
 See [docs/ai_ready.md](docs/ai_ready.md) for full AI-ready data preparation instructions.
 
+## Optional real dataset benchmark
+
+v0.7.0 adds an optional real dataset benchmark workflow. The default sample workflow remains lightweight, and real dataset processing is local and optional.
+
+The recommended data source is UCI Online Retail. Users should manually download the dataset from the official source, place it under `data/external/`, run the preparation script, reuse the existing CLI workflow, and then generate a local benchmark report.
+
+Raw datasets and full generated real dataset outputs are not committed. Benchmark results are local portfolio evidence only, not universal performance claims.
+
+Prepare the normalized dataset:
+
+```bash
+python scripts/prepare_real_dataset_demo.py \
+  --raw-input data/external/online_retail.xlsx \
+  --output data/output/real_dataset/online_retail_normalized.csv
+```
+
+Windows PowerShell:
+
+```powershell
+python scripts/prepare_real_dataset_demo.py `
+  --raw-input data/external/online_retail.xlsx `
+  --output data/output/real_dataset/online_retail_normalized.csv
+```
+
+Run the existing CLI workflow:
+
+```bash
+python -m dq_etl_starter.cli run \
+  --input data/output/real_dataset/online_retail_normalized.csv \
+  --input-type csv \
+  --schema data/expected/online_retail_schema.json \
+  --output-dir data/output/real_dataset/run \
+  --db-target sqlite \
+  --table-name cleaned_online_retail
+```
+
+Windows PowerShell:
+
+```powershell
+python -m dq_etl_starter.cli run `
+  --input data/output/real_dataset/online_retail_normalized.csv `
+  --input-type csv `
+  --schema data/expected/online_retail_schema.json `
+  --output-dir data/output/real_dataset/run `
+  --db-target sqlite `
+  --table-name cleaned_online_retail
+```
+
+Generate benchmark evidence:
+
+```bash
+python scripts/run_real_dataset_benchmark.py \
+  --normalized-input data/output/real_dataset/online_retail_normalized.csv \
+  --quality-report data/output/real_dataset/run/quality_report.json \
+  --output-dir data/output/real_dataset \
+  --dataset-name uci_online_retail
+```
+
+Windows PowerShell:
+
+```powershell
+python scripts/run_real_dataset_benchmark.py `
+  --normalized-input data/output/real_dataset/online_retail_normalized.csv `
+  --quality-report data/output/real_dataset/run/quality_report.json `
+  --output-dir data/output/real_dataset `
+  --dataset-name uci_online_retail
+```
+
+Expected local outputs:
+
+```text
+data/output/real_dataset/online_retail_normalized.csv
+data/output/real_dataset/run/cleaned_online_retail.csv
+data/output/real_dataset/run/etl_output.sqlite
+data/output/real_dataset/run/quality_report.md
+data/output/real_dataset/run/quality_report.json
+data/output/real_dataset/benchmark_report.md
+data/output/real_dataset/summary/revenue_by_country.csv
+data/output/real_dataset/summary/revenue_by_month.csv
+data/output/real_dataset/summary/cancellation_summary.csv
+data/output/real_dataset/summary/missing_customer_summary.csv
+```
+
+See [docs/real_dataset_benchmark.md](docs/real_dataset_benchmark.md) and [docs/data_sources.md](docs/data_sources.md) for source, access, license, redistribution, and reproducibility notes.
+
 ## Screenshots
 
 The screenshots support the README and documentation.
 
-Recommended v0.6 screenshots:
+Recommended v0.7 screenshots:
 
-- `screenshots/18_ai_ready_demo_run.png`
-- `screenshots/19_ai_ready_outputs.png`
-- `screenshots/20_data_dictionary_json.png`
-- `screenshots/21_ai_ready_summary_report.png`
+- `screenshots/22_real_dataset_source_note.png`
+- `screenshots/23_real_dataset_prepare_run.png`
+- `screenshots/24_real_dataset_etl_run.png`
+- `screenshots/25_real_dataset_quality_report.png`
+- `screenshots/26_real_dataset_benchmark_report.png`
+- `screenshots/27_real_dataset_summary_outputs.png`
 
 See [screenshots/README.md](screenshots/README.md) for capture notes.
 
@@ -679,6 +789,13 @@ pytest tests/test_ai_ready.py
 pytest tests/test_ai_ready_outputs.py
 ```
 
+Run v0.7 real dataset benchmark tests:
+
+```bash
+pytest tests/test_real_dataset.py
+pytest tests/test_real_dataset_benchmark.py
+```
+
 PostgreSQL integration tests should remain optional and should be skipped unless `DATABASE_URL` is available.
 
 ## Docker
@@ -686,8 +803,8 @@ PostgreSQL integration tests should remain optional and should be skipped unless
 Build and run the default workflow:
 
 ```bash
-docker build -t data-quality-etl-starter:0.6.0 -t data-quality-etl-starter:latest .
-docker run --rm data-quality-etl-starter:0.6.0
+docker build -t data-quality-etl-starter:0.7.0 -t data-quality-etl-starter:latest .
+docker run --rm data-quality-etl-starter:0.7.0
 ```
 
 The default Docker run remains a simple reproducible CLI workflow.
@@ -697,7 +814,7 @@ If your local network is unstable during dependency installation, you can pass a
 ```bash
 docker build \
   --build-arg PIP_INDEX_URL=https://pypi.org/simple \
-  -t data-quality-etl-starter:0.6.0 \
+  -t data-quality-etl-starter:0.7.0 \
   -t data-quality-etl-starter:latest \
   .
 ```
@@ -712,6 +829,7 @@ docker build \
 | v0.4.0 | Larger generated data + analytics-ready export | generated data, benchmark report, Parquet, DuckDB |
 | v0.5.0 | BI-ready optional demo | PostgreSQL reporting tables, SQL views, optional Metabase local dashboard demo |
 | v0.6.0 | AI-ready data preparation | data dictionary, schema profile, validation summary, feature-ready output, embedding-ready text extract |
+| v0.7.0 | Real dataset and local benchmark proof | public retail dataset preparation, local benchmark report, source/license notes, screenshots |
 
 ## What this project is not
 
@@ -723,6 +841,9 @@ This project is intentionally not:
 - a complex BI platform;
 - a Metabase production deployment;
 - an embedded analytics product;
+- a production retail analytics platform;
+- a public dataset redistribution repository;
+- a benchmark leaderboard;
 - a user management system;
 - an LLM application;
 - an LLM data cleaning tool;
@@ -737,15 +858,18 @@ The design goal is small, runnable, testable, screenshot-ready, and easy to insp
 
 ## Generated data policy
 
-Generated data, analytics outputs, BI demo outputs, and AI-ready demo outputs are intentionally local artifacts.
+Generated data, analytics outputs, BI demo outputs, AI-ready demo outputs, and real dataset benchmark outputs are intentionally local artifacts.
 
 Do not commit:
 
 ```text
 data/generated/
+data/external/
+data/raw/public/
 data/output/analytics/
 data/output/bi/
 data/output/ai_ready/
+data/output/real_dataset/
 *.parquet
 *.duckdb
 metabase.db/
@@ -759,8 +883,7 @@ The repository should keep source code, tests, documentation, lightweight sample
 
 - [Build a Python Data Quality ETL Starter for Messy CSV, Excel, JSON, and API-Style Data](https://dev.to/bob_oner/build-a-python-data-quality-etl-starter-for-messy-csv-excel-json-and-api-style-data-46b)
 - [From Data Quality Checks to Analytics-Ready Parquet with Python](https://dev.to/bob_oner/from-data-quality-checks-to-analytics-ready-parquet-with-python-39bd)
-- [From Clean Data to BI-Ready Reporting Tables with Python, PostgreSQL, and Metabase](https://dev.to/bob_oner/from-clean-data-to-bi-ready-reporting-tables-with-python-postgresql-and-metabase-5hjm)
-- [Preparing AI-Ready Data Without Calling an LLM API](https://dev.to/bob_oner/preparing-ai-ready-data-without-calling-an-llm-api-5daf)
+- [From Clean Data to BI-Ready Reporting Tables with Python, PostgreSQL, and Metabase](https://dev.to/bob_oner/from-clean-data-to-bi-ready-reporting-tables-with-python-postgresql-and-metabase-348p)
 
 ## License
 

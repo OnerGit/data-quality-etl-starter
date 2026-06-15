@@ -29,10 +29,12 @@ metabase.db/
 metabase-data/
 postgres_data/
 
-# v0.6 optional AI-ready data preparation local artifacts.
+# v0.6 optional AI-ready demo local artifacts.
 data/output/ai_ready/
 
-# Optional local-only public dataset validation artifacts.
+# v0.7 optional real dataset benchmark local artifacts.
+# Users should download public datasets manually and keep raw/full outputs local.
 data/external/
 data/raw/public/
 data/output/public_dataset/
+data/output/real_dataset/

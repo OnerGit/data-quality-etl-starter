@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "data-quality-etl-starter"
-version = "0.6.0"
-description = "A small Python data quality ETL starter for messy CSV, Excel, JSON, mock API data, SQLite, optional PostgreSQL export, optional FastAPI validation, analytics-ready export, BI-ready reporting demo, and optional AI-ready data preparation."
+version = "0.7.0"
+description = "A small Python data quality ETL starter for messy CSV, Excel, JSON, mock API data, SQLite, optional PostgreSQL export, optional FastAPI validation, analytics-ready export, BI-ready reporting demo, AI-ready data preparation, and optional real dataset benchmark evidence."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
